@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DaF B1 – Kapitel 22: In Kontakt bleiben</title>
+  <style>
+    :root {
+      --paper-bg: #ede9dd;
+      --brand-blue: #0087c1;
+      --brand-blue-dark: #006b99;
+      --surface: rgba(255, 253, 249, 0.96);
+      --text: #222222;
+      --muted: #57534e;
+      --border: #d8d1c1;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --shadow: 0 10px 28px -6px rgba(45, 38, 26, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper-bg);
+      background-image: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(230,225,215,0.3) 100%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 80px 80px 80px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Wasserzeichen (NUR in der Mitte, im Vordergrund) */
+    .watermark-mid {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1000px;
+      height: 600px;
+      background-image: url('abs-logo.jpeg');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Vertikale Schrift und Linien */
+    .margin-rail-left, .margin-rail-right {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: stretch;
+      z-index: 15;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .margin-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #000000;
+      white-space: nowrap;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .margin-rail-line {
+      width: 3px;
+      background-color: var(--brand-blue);
+      border-radius: 999px;
+    }
+
+    /* Links: Erst Schrift, dann Linie */
+    .margin-rail-left { left: 25px; }
+    .margin-rail-left .margin-rail-text {
+      transform: rotate(180deg);
+      margin-right: 8px;
+    }
+
+    /* Rechts: Erst Linie, dann Schrift */
+    .margin-rail-right { right: 25px; }
+    .margin-rail-right .margin-rail-text {
+      margin-left: 8px;
+    }
+
+    .book-shell {
+      max-width: 800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .paper-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo-area { display: flex; align-items: center; gap: 1rem; }
+    .logo-area img { height: 60px; width: auto; object-fit: contain; }
+    
+    .title-area h1 { font-size: 1.3rem; margin: 0; color: #1e293b; }
+    .title-area .badge { display: inline-block; font-size: 0.75rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 2px 10px; border-radius: 99px; margin-bottom: 6px; border: 1px solid rgba(0,135,193,0.25); }
+    
+    .header-right { display: flex; align-items: center; gap: 15px; }
+    
+    .qr-container { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .qr-container img { width: 55px; height: 55px; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: white; object-fit: contain; }
+
+    .score-area { text-align: right; background: #f9f8f4; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border); }
+    .score-area .label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: bold; }
+    .score-area .val { font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+    .score-area .val span.ok { color: var(--ok); }
+    .reset-btn { margin-top: 6px; background: white; border: 1px solid var(--border); padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; width: 100%; font-weight: bold; color: var(--muted); transition: 0.2s; }
+    .reset-btn:hover { background: #f0f0f0; }
+
+    /* Rubriken Filter */
+    .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .cat-btn { padding: 8px 16px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #f4f1e8; color: #1e293b; transition: 0.2s; }
+    .cat-btn:hover { background: #e6e0d1; }
+    .cat-btn.active { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+
+    /* Frage */
+    .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .q-num { font-size: 0.9rem; font-weight: bold; background: #1e293b; color: white; padding: 6px 12px; border-radius: 8px; }
+    .q-cat { font-size: 0.9rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 6px 12px; border-radius: 8px; }
+    
+    .q-text { font-size: 1.4rem; font-weight: 700; color: #1e293b; margin: 0 0 2rem 0; line-height: 1.4; }
+
+    /* Audio Box */
+    .audio-box { background: #f9f8f4; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 2rem; }
+    .audio-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .audio-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; color: #1e293b; transition: 0.2s; }
+    .audio-btn:hover { background: #f4f1e8; }
+    .audio-btn.primary { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+    .audio-btn.primary:hover { background: var(--brand-blue-dark); }
+    .transcript { margin-top: 12px; padding: 16px; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; white-space: pre-wrap; color: #333; display: none; }
+
+    /* Optionen */
+    .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2rem; }
+    .opt-btn { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--border); background: white; text-align: left; cursor: pointer; font-size: 1.05rem; color: #1e293b; transition: all 0.2s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--brand-blue); background: rgba(0,135,193,0.05); transform: translateX(4px); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-letter { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #f4f1e8; border: 1px solid var(--border); font-size: 1rem; font-weight: bold; flex-shrink: 0; }
+    
+    .opt-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); font-weight: bold; }
+    .opt-btn.correct .opt-letter { background: var(--ok); color: white; border-color: var(--ok); }
+    .opt-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .opt-btn.wrong .opt-letter { background: var(--err); color: white; border-color: var(--err); }
+    .opt-btn.disabled { opacity: 0.5; background: #f4f1e8; }
+
+    /* Feedback */
+    .feedback { padding: 20px; border-radius: 12px; font-size: 1rem; margin-bottom: 2rem; }
+    .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok); }
+    .feedback.err { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err); }
+    .feedback .head { font-weight: bold; margin-bottom: 6px; font-size: 1.1rem; }
+    .feedback .desc { color: #333; }
+
+    /* Weiter Button */
+    .next-btn-container { display: flex; justify-content: flex-end; }
+    .btn-next { padding: 14px 40px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; background: var(--brand-blue); color: white; border: none; transition: background 0.2s; display: none; }
+    .btn-next:hover { background: var(--brand-blue-dark); }
+
+    /* Footer (Adresse unten) */
+    .fixed-bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(237, 233, 221, 0.95);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      z-index: 25;
+    }
+
+    /* Ergebnisse */
+    .result-screen { text-align: center; padding: 4rem 1rem; display: none; }
+    .result-screen h2 { font-size: 2.5rem; color: var(--brand-blue-dark); margin-bottom: 1rem; }
+    .result-screen p { font-size: 1.3rem; margin-bottom: 2rem; }
+    .result-screen .btn-next { display: inline-block; }
+
+    @media (max-width: 900px) {
+      body { padding: 10px 35px 80px 35px; }
+      .margin-rail-left { left: 5px; }
+      .margin-rail-right { right: 5px; }
+      .margin-rail-text { font-size: 0.55rem; }
+      .paper-card { padding: 1.5rem; }
+      .q-text { font-size: 1.2rem; }
+      .opt-btn { padding: 12px; font-size: 0.95rem; }
+      .logo-area img { height: 40px; }
+      .header-right { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Wasserzeichen (Nur Mitte, Vordergrund) -->
+  <div class="watermark-mid"></div>
+
+  <!-- Linke Seite: Erst Schrift, dann Linie -->
+  <div class="margin-rail-left" aria-hidden="true">
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+    <span class="margin-rail-line"></span>
+  </div>
+
+  <!-- Rechte Seite: Erst Linie, dann Schrift -->
+  <div class="margin-rail-right" aria-hidden="true">
+    <span class="margin-rail-line"></span>
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+  </div>
+
+  <div class="book-shell">
+    <!-- Header -->
+    <header class="paper-card" id="main-header">
+      <div class="header-top">
+        <div class="logo-area">
+          <img src="abs-logo.jpeg" alt="ABS Logo">
+          <div class="title-area">
+            <div class="badge">DaF kompakt neu B1 • Kapitel 22</div>
+            <h1>In Kontakt bleiben</h1>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <!-- QR Code oben links vom Punkte Feld -->
+          <div class="qr-container">
+            <a href="https://instagram.com/abs.sprachzentrum" target="_blank">
+              <img src="qr-code.png" alt="QR Code Instagram">
+            </a>
+          </div>
+          
+          <div class="score-area">
+            <div class="label">Punkte / Max.</div>
+            <div class="val"><span id="score-val" class="ok">0</span> / <span id="max-score-val">65</span></div>
+            <button id="reset-btn" class="reset-btn">Neu starten</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Rubriken Filter -->
+      <div id="category-tabs" class="categories"></div>
+    </header>
+
+    <!-- Fragen Container -->
+    <main id="quiz-container" class="paper-card">
+      <div id="question-view">
+        <div class="question-header">
+          <span class="q-num" id="q-num">Frage 1 / 65</span>
+          <span class="q-cat" id="q-cat">Kategorie</span>
+        </div>
+        
+        <h2 class="q-text" id="q-text">Frage Text...</h2>
+        
+        <div id="audio-container"></div>
+        
+        <div class="options" id="options-container"></div>
+        
+        <div id="feedback-container"></div>
+        
+        <div class="next-btn-container">
+          <button id="next-btn" class="btn-next">Weiter</button>
+        </div>
+      </div>
+
+      <!-- Ergebnis Ansicht -->
+      <div id="result-view" class="result-screen">
+        <h2>Quiz beendet!</h2>
+        <p>Du hast <strong id="final-score">0</strong> von <span id="final-max">65</span> Punkten erreicht.</p>
+        <button class="btn-next" onclick="location.reload()">Nochmal versuchen</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer (Adresse unten) -->
+  <div class="fixed-bottom-bar">
+    © ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra
+  </div>
+
+  <script>
+    const CATEGORIES = ["Alle Rubriken", "Hörverstehen", "Leseverstehen", "Grammatik", "Wortschatz", "Lückentext"];
+
+    const QUESTIONS = [
+      // --- HÖRVERSTEHEN (15 Fragen) ---
+      { id: 1, category: "Hörverstehen", prompt: "Hören Sie das Gespräch. Was möchte Markus auf der Post machen?", audioText: "Markus: Guten Tag, ich möchte ein Paket nach Australien schicken.", transcript: "Markus: Guten Tag, ich möchte ein Paket nach Australien schicken.", options: ["Ein Paket abholen", "Ein Paket nach Australien schicken", "Ein Paket nach Deutschland schicken", "Briefmarken kaufen"], correctIndex: 1, explanation: "Markus sagt: „Ich möchte ein Paket nach Australien schicken.“" },
+      { id: 2, category: "Hörverstehen", prompt: "Wohin schickt Markus das Paket?", audioText: "Markus: Das Paket geht nach Australien, zu meiner Schwester Barbara.", transcript: "Markus: Das Paket geht nach Australien, zu meiner Schwester Barbara.", options: ["Nach Deutschland", "Nach Australien", "In die Schweiz", "Nach Österreich"], correctIndex: 1, explanation: "Das Paket geht nach Australien." },
+      { id: 3, category: "Hörverstehen", prompt: "Was muss man für ein Paket ins Ausland angeben?", audioText: "Postangestellte: Sie müssen den Inhalt des Pakets angeben. Das braucht der Zoll.", transcript: "Postangestellte: Sie müssen den Inhalt des Pakets angeben. Das braucht der Zoll.", options: ["Nur das Gewicht", "Den Inhalt (für den Zoll)", "Nur den Absender", "Nur den Empfänger"], correctIndex: 1, explanation: "Die Postangestellte sagt: „Sie müssen den Inhalt des Pakets angeben. Das braucht der Zoll.“" },
+      { id: 4, category: "Hörverstehen", prompt: "Bis zu welchem Gewicht ist es ein Päckchen?", audioText: "Postangestellte: Bis zwei Kilo ist es ein Päckchen, darüber ist es ein Paket.", transcript: "Postangestellte: Bis zwei Kilo ist es ein Päckchen, darüber ist es ein Paket.", options: ["Bis 1 kg", "Bis 2 kg", "Bis 5 kg", "Bis 10 kg"], correctIndex: 1, explanation: "Bis 2 kg ist es ein Päckchen." },
+      { id: 5, category: "Hörverstehen", prompt: "Was ist der Vorteil eines Premium-Päckchens?", audioText: "Postangestellte: Premium ist schneller. Es kommt in 3-5 Tagen an.", transcript: "Postangestellte: Premium ist schneller. Es kommt in 3-5 Tagen an.", options: ["Es ist billiger.", "Es ist schneller (3-5 Tage).", "Es ist schwerer.", "Es ist größer."], correctIndex: 1, explanation: "Premium ist schneller (3-5 Tage)." },
+      { id: 6, category: "Hörverstehen", prompt: "Was ist der Nachteil eines Premium-Päckchens?", audioText: "Postangestellte: Premium kostet mehr. Es ist teurer als das Standard-Päckchen.", transcript: "Postangestellte: Premium kostet mehr. Es ist teurer als das Standard-Päckchen.", options: ["Es ist langsamer.", "Es ist teurer.", "Es ist kleiner.", "Es ist schwerer."], correctIndex: 1, explanation: "Premium ist teurer." },
+      { id: 7, category: "Hörverstehen", prompt: "Was ist Markus' Problem mit dem Päckchen an seine Schwester?", audioText: "Markus: Mein Päckchen an meine Schwester ist nicht angekommen. Sie hat Geburtstag und wartet.", transcript: "Markus: Mein Päckchen an meine Schwester ist nicht angekommen. Sie hat Geburtstag und wartet.", options: ["Er hat es nicht abgeschickt.", "Es ist nicht angekommen.", "Es ist kaputt gegangen.", "Er hat die Adresse vergessen."], correctIndex: 1, explanation: "Markus sagt: „Mein Päckchen an meine Schwester ist nicht angekommen.“" },
+      { id: 8, category: "Hörverstehen", prompt: "Was findet Markus nicht mehr?", audioText: "Markus: Ich finde den Paketschein nicht mehr!", transcript: "Markus: Ich finde den Paketschein nicht mehr!", options: ["Die Adresse", "Den Paketschein", "Die Sendungsnummer", "Das Paket"], correctIndex: 1, explanation: "Markus sagt: „Ich finde den Paketschein nicht mehr!“" },
+      { id: 9, category: "Hörverstehen", prompt: "Was schlägt die Postangestellte vor?", audioText: "Postangestellte: Versuchen Sie die Sendungsverfolgung im Internet. Oder rufen Sie den Kundenservice an.", transcript: "Postangestellte: Versuchen Sie die Sendungsverfolgung im Internet. Oder rufen Sie den Kundenservice an.", options: ["Er soll nach Hause gehen.", "Er soll die Sendungsverfolgung im Internet versuchen.", "Er soll ein neues Paket schicken.", "Er soll warten."], correctIndex: 1, explanation: "Sie schlägt die Sendungsverfolgung im Internet vor." },
+      { id: 10, category: "Hörverstehen", prompt: "Was ist ein „Nachforschungsauftrag“?", audioText: "Postangestellte: Wenn Sie den Paketschein finden, können Sie einen Nachforschungsauftrag stellen.", transcript: "Postangestellte: Wenn Sie den Paketschein finden, können Sie einen Nachforschungsauftrag stellen.", options: ["Eine Beschwerde", "Ein Auftrag, das Paket zu suchen", "Ein neuer Auftrag", "Eine Bestellung"], correctIndex: 1, explanation: "Ein Nachforschungsauftrag ist ein Auftrag, das verlorene Paket zu suchen." },
+      { id: 11, category: "Hörverstehen", prompt: "Wie reagiert die Postangestellte auf Markus' Problem?", audioText: "Postangestellte: Das tut mir leid. Wir werden das prüfen.", transcript: "Postangestellte: Das tut mir leid. Wir werden das prüfen.", options: ["Sie ist genervt.", "Sie ist hilfsbereit und entschuldigt sich.", "Sie ignoriert ihn.", "Sie lacht ihn aus."], correctIndex: 1, explanation: "Sie entschuldigt sich und bietet Hilfe an." },
+      { id: 12, category: "Hörverstehen", prompt: "Was ist ein „Einschreiben“?", audioText: "Kunde: Außerdem habe ich ein Einschreiben. Was kostet das?", transcript: "Kunde: Außerdem habe ich ein Einschreiben. Was kostet das?", options: ["Ein normaler Brief", "Ein Brief, der besonders sicher zugestellt wird", "Ein Paket", "Eine Postkarte"], correctIndex: 1, explanation: "Ein Einschreiben ist ein besonders gesicherter Brief." },
+      { id: 13, category: "Hörverstehen", prompt: "Was ist ein „Päckchen“ im Vergleich zum „Paket“?", audioText: "Postangestellte: Ein Päckchen ist kleiner und leichter als ein Paket.", transcript: "Postangestellte: Ein Päckchen ist kleiner und leichter als ein Paket.", options: ["Größer und schwerer", "Kleiner und leichter", "Genauso groß", "Nur für Dokumente"], correctIndex: 1, explanation: "Ein Päckchen ist kleiner und leichter (bis 2 kg)." },
+      { id: 14, category: "Hörverstehen", prompt: "Was ist die „Sendungsverfolgung“?", audioText: "Postangestellte: Mit der Sendungsverfolgung können Sie sehen, wo Ihr Paket gerade ist.", transcript: "Postangestellte: Mit der Sendungsverfolgung können Sie sehen, wo Ihr Paket gerade ist.", options: ["Die Verfolgung des Pakets online", "Die Verfolgung des Absenders", "Ein neuer Service", "Eine Beschwerde"], correctIndex: 0, explanation: "Die Sendungsverfolgung zeigt den aktuellen Status des Pakets." },
+      { id: 15, category: "Hörverstehen", prompt: "Was ist der „Zoll“?", audioText: "Postangestellte: Der Zoll braucht die Angaben zum Inhalt.", transcript: "Postangestellte: Der Zoll braucht die Angaben zum Inhalt.", options: ["Eine Behörde, die Waren kontrolliert", "Ein Paketdienst", "Eine Versicherung", "Ein Bahnhof"], correctIndex: 0, explanation: "Der Zoll kontrolliert Waren an der Grenze." },
+
+      // --- LESEVERSTEHEN (15 Fragen) ---
+      { id: 16, category: "Leseverstehen", prompt: "Textnachrichten: Worum geht es im Chat zwischen Markus und Susanne?", options: ["Um ein Geburtstagsgeschenk für Barbara", "Um einen Urlaub", "Um ein Paket", "Um ein Auto"], correctIndex: 0, explanation: "Sie überlegen, was sie Barbara zum Geburtstag schenken können." },
+      { id: 17, category: "Leseverstehen", prompt: "Was schlägt Susanne als Geschenk vor?", options: ["Ein Buch von einer Autorin, die Barbara mag", "Blumen", "Schokolade", "Ein Kleid"], correctIndex: 0, explanation: "Susanne sagt: „Sie hat mir irgendwann einmal von einer Autorin erzählt, die ihr gefällt ... ich suche das Buch und bestelle es gleich.“" },
+      { id: 18, category: "Leseverstehen", prompt: "Was fragt Markus am Ende des Chats?", options: ["Ob sie eine Geburtstagskarte haben", "Ob sie ein Paket schicken", "Ob sie Zeit hat", "Ob sie Barbara anruft"], correctIndex: 0, explanation: "Markus fragt: „Geburtstagskarte kaufen oder haben wir noch irgendwo eine?“" },
+      { id: 19, category: "Leseverstehen", prompt: "Mail von Markus: Warum kann Markus den Sendungsstatus nicht prüfen?", options: ["Weil er die Sendungsnummer nicht hat", "Weil er kein Internet hat", "Weil er den Paketschein nicht findet", "Weil die Post geschlossen ist"], correctIndex: 2, explanation: "Markus schreibt: „... leider finde ich den Paketschein nicht!“" },
+      { id: 20, category: "Leseverstehen", prompt: "Mail von Markus: Was würde er tun, wenn er die Nummer hätte?", options: ["Er würde den Sendungsstatus im Internet abfragen.", "Er würde die Post anrufen.", "Er würde ein neues Paket schicken.", "Er würde warten."], correctIndex: 0, explanation: "Er schreibt: „Ich würde einfach den Sendungsstatus im Internet abfragen, wenn ich die Nummer wüsste.“" },
+      { id: 21, category: "Leseverstehen", prompt: "Mail von Markus: Was ist der Vorschlag der Postangestellten?", options: ["Er soll noch ein paar Tage warten.", "Er soll ein neues Paket schicken.", "Er soll die Polizei rufen.", "Er soll nach Australien fliegen."], correctIndex: 0, explanation: "Er schreibt: „Die Postangestellte meint aber, dass es bestimmt nicht mehr in Deutschland ist. Hab also bitte noch ein bisschen Geduld!“" },
+      { id: 22, category: "Leseverstehen", prompt: "Mail von Markus: Was verspricht er Barbara?", options: ["Er ruft den internationalen Kundenservice an, wenn es bis Dienstag nicht da ist.", "Er schickt ein neues Paket.", "Er kommt nach Australien.", "Er ruft sie jeden Tag an."], correctIndex: 0, explanation: "Er schreibt: „Wenn es bis Dienstag nicht da ist, frage ich noch mal persönlich beim internationalen Kundenservice der Post nach. Das verspreche ich dir.“" },
+      { id: 23, category: "Leseverstehen", prompt: "Bericht: Wie lange brauchte die Postkarte von Australien nach England?", options: ["10 Jahre", "Über 100 Jahre", "50 Jahre", "1 Jahr"], correctIndex: 1, explanation: "Im Text steht: „Über 100 Jahre brauchte eine Postkarte von Australien nach England.“" },
+      { id: 24, category: "Leseverstehen", prompt: "Bericht: Was stand auf der Postkarte?", options: ["Ich wünsche euch ein frohes neues Jahr.", "Ich liebe dich.", "Alles Gute zum Geburtstag.", "Wir sehen uns bald."], correctIndex: 0, explanation: "Im Text steht: „Ich wünsche euch ein frohes neues Jahr.“" },
+      { id: 25, category: "Leseverstehen", prompt: "Bericht: Was erhielt die Nonne in Trier nach 65 Jahren?", options: ["Einen Brief mit einem Schiffsticket in die USA", "Ein Paket", "Eine Postkarte", "Ein Buch"], correctIndex: 0, explanation: "Im Text steht: „... erhielt 2015 eine Nonne in Trier einen Brief mit einem Schiffsticket in die USA.“" },
+      { id: 26, category: "Leseverstehen", prompt: "Bericht: Warum ging die Nonne ins Kloster?", options: ["Weil sie keine Nachricht von ihrem Verlobten bekam", "Weil sie keine Lust auf Heirat hatte", "Weil sie krank war", "Weil sie arm war"], correctIndex: 0, explanation: "Im Text steht: „... als keine Nachricht von ihm kam, ging ich ins Kloster.“" },
+      { id: 27, category: "Leseverstehen", prompt: "Freundschaft: Was bedeutet „Freundschaft ist relativ“?", options: ["Sie kann schnell zerbrechen, braucht aber lange zum Aufbau", "Sie ist immer gleich", "Sie ist nicht wichtig", "Sie ist nur im Internet"], correctIndex: 0, explanation: "Im Text steht: „Sie kann in Sekunden zerbrechen, es braucht aber lange, sie aufzubauen.“" },
+      { id: 28, category: "Leseverstehen", prompt: "Freundschaft: Was bedeutet „In guten Zeiten hat man viele falsche Freunde, in schlechten Zeiten wenige echte“?", options: ["Falsche Freunde sind nur in guten Zeiten da.", "Echte Freunde sind immer da.", "Freunde sind unwichtig.", "Man braucht keine Freunde."], correctIndex: 0, explanation: "Falsche Freunde verschwinden in schlechten Zeiten." },
+      { id: 29, category: "Leseverstehen", prompt: "Freundschaft: Was ist ein „Brieffreund“?", options: ["Ein Freund, mit dem man Briefe schreibt", "Ein Freund aus der Kindheit", "Ein Freund im Internet", "Ein Freund für immer"], correctIndex: 0, explanation: "Ein Brieffreund ist jemand, mit dem man per Brief kommuniziert." },
+      { id: 30, category: "Leseverstehen", prompt: "Freundschaft: Was ist ein „Freundeskreis“?", options: ["Eine Gruppe von Freunden", "Ein Kreis auf einer Karte", "Ein Freund", "Ein Verein"], correctIndex: 0, explanation: "Der Freundeskreis ist die Gruppe der Freunde." },
+
+      // --- GRAMMATIK (20 Fragen) ---
+      { id: 31, category: "Grammatik", prompt: "irgend-: „Hast du ___ Idee?“", options: ["irgendeine", "irgend", "irgendwas", "irgendwer"], correctIndex: 0, explanation: "„irgendeine“ (irgend + eine) vor einem Nomen (Idee)." },
+      { id: 32, category: "Grammatik", prompt: "irgend-: „Ich habe ___ gesehen, aber ich weiß nicht mehr, wer.“", options: ["irgendwas", "irgendwen", "irgendwo", "irgendwann"], correctIndex: 1, explanation: "„irgendwen“ (irgend + wen) für eine Person (Akkusativ)." },
+      { id: 33, category: "Grammatik", prompt: "irgend-: „___ muss uns etwas einfallen.“", options: ["Irgendwas", "Irgendwer", "Irgendwo", "Irgendwann"], correctIndex: 0, explanation: "„Irgendwas“ (irgend + was) für eine Sache." },
+      { id: 34, category: "Grammatik", prompt: "irgend-: „___ wird es schon klappen.“", options: ["Irgendwie", "Irgendwas", "Irgendwer", "Irgendwo"], correctIndex: 0, explanation: "„Irgendwie“ (irgend + wie) für die Art und Weise." },
+      { id: 35, category: "Grammatik", prompt: "irgend-: Was verstärkt „irgend-“?", options: ["Die Bestimmtheit", "Die Unbestimmtheit", "Die Vergangenheit", "Die Zukunft"], correctIndex: 1, explanation: "„irgend-“ verstärkt die Unbestimmtheit." },
+      { id: 36, category: "Grammatik", prompt: "Konjunktiv II: „Wenn ich Zeit ___, würde ich kommen.“ (haben)", options: ["hätte", "hatte", "habe", "hätte"], correctIndex: 0, explanation: "Irrealer Konditionalsatz: Wenn ich Zeit hätte." },
+      { id: 37, category: "Grammatik", prompt: "Konjunktiv II: „Wenn ich du ___, würde ich das machen.“ (sein)", options: ["wäre", "war", "bin", "würde"], correctIndex: 0, explanation: "Irrealer Konditionalsatz: Wenn ich du wäre." },
+      { id: 38, category: "Grammatik", prompt: "Konjunktiv II: „Ich ___ gerne nach Australien fliegen.“ (werden + fliegen)", options: ["würde", "werde", "wurde", "würde"], correctIndex: 0, explanation: "„würde“ + Infinitiv: Ich würde gerne fliegen." },
+      { id: 39, category: "Grammatik", prompt: "Konjunktiv II: „Wenn ich reich ___, würde ich ein Haus kaufen.“ (sein)", options: ["wäre", "war", "bin", "würde"], correctIndex: 0, explanation: "Irrealer Konditionalsatz: Wenn ich reich wäre." },
+      { id: 40, category: "Grammatik", prompt: "Konjunktiv II: „Er ___ das besser machen können.“ (können)", options: ["hätte", "hatte", "habe", "würde"], correctIndex: 0, explanation: "Konjunktiv II von „können“: hätte ... machen können." },
+      { id: 41, category: "Grammatik", prompt: "Irrealer Konditionalsatz: Was drückt er aus?", options: ["Eine erfüllbare Bedingung", "Eine nicht erfüllte Bedingung", "Eine vergangene Handlung", "Eine Zukunft"], correctIndex: 1, explanation: "Irreale Konditionalsätze drücken eine nicht erfüllte Bedingung aus." },
+      { id: 42, category: "Grammatik", prompt: "Irrealer Konditionalsatz: „___ ich Zeit, würde ich kommen.“ (ohne wenn)", options: ["Hätte", "Habe", "Hat", "Würde"], correctIndex: 0, explanation: "Ohne „wenn“ steht das Verb auf Position 1: Hätte ich Zeit, ..." },
+      { id: 43, category: "Grammatik", prompt: "Konjunktiv II: „Wenn ich das ___, würde ich es dir sagen.“ (wissen)", options: ["wüsste", "wusste", "weiß", "würde"], correctIndex: 0, explanation: "Konjunktiv II von „wissen“: wüsste." },
+      { id: 44, category: "Grammatik", prompt: "Konjunktiv II: „Ich ___ gerne mehr Zeit.“ (haben)", options: ["hätte", "hatte", "habe", "würde"], correctIndex: 0, explanation: "Konjunktiv II von „haben“: hätte." },
+      { id: 45, category: "Grammatik", prompt: "Konjunktiv II: „Sie ___ gerne nach Paris fahren.“ (werden + fahren)", options: ["würde", "werde", "wurde", "würde"], correctIndex: 0, explanation: "„würde“ + Infinitiv: Sie würde gerne fahren." },
+      { id: 46, category: "Grammatik", prompt: "Konjunktiv II: „Wenn er früher gekommen ___, hätte er den Zug erreicht.“ (sein)", options: ["wäre", "war", "bin", "würde"], correctIndex: 0, explanation: "Konjunktiv II Vergangenheit: wäre gekommen." },
+      { id: 47, category: "Grammatik", prompt: "Konjunktiv II: „Wenn ich das gewusst ___, hätte ich geholfen.“ (haben)", options: ["hätte", "hatte", "habe", "würde"], correctIndex: 0, explanation: "Konjunktiv II Vergangenheit: hätte gewusst." },
+      { id: 48, category: "Grammatik", prompt: "irgend-: „___ habe ich das Buch gefunden.“", options: ["Irgendwo", "Irgendwas", "Irgendwer", "Irgendwann"], correctIndex: 0, explanation: "„Irgendwo“ (irgend + wo) für einen Ort." },
+      { id: 49, category: "Grammatik", prompt: "irgend-: „___ hat mich angerufen.“", options: ["Irgendwer", "Irgendwas", "Irgendwo", "Irgendwann"], correctIndex: 0, explanation: "„Irgendwer“ (irgend + wer) für eine Person." },
+      { id: 50, category: "Grammatik", prompt: "Konjunktiv II: „Ich ___ dir gerne helfen, aber ich habe keine Zeit.“ (werden + helfen)", options: ["würde", "werde", "wurde", "würde"], correctIndex: 0, explanation: "„würde“ + Infinitiv: Ich würde gerne helfen." },
+
+      // --- WORTSCHATZ (10 Fragen) ---
+      { id: 51, category: "Wortschatz", prompt: "Was ist ein „Paketschein“?", options: ["Ein Formular für ein Paket", "Ein Koffer", "Ein Brief", "Eine Postkarte"], correctIndex: 0, explanation: "Der Paketschein ist das Formular, das man für ein Paket ausfüllt." },
+      { id: 52, category: "Wortschatz", prompt: "Was ist die „Sendungsverfolgung“?", options: ["Die Verfolgung des Pakets online", "Die Verfolgung des Absenders", "Ein neuer Service", "Eine Beschwerde"], correctIndex: 0, explanation: "Die Sendungsverfolgung zeigt den aktuellen Status des Pakets." },
+      { id: 53, category: "Wortschatz", prompt: "Was ist der „Zoll“?", options: ["Eine Behörde, die Waren kontrolliert", "Ein Paketdienst", "Eine Versicherung", "Ein Bahnhof"], correctIndex: 0, explanation: "Der Zoll kontrolliert Waren an der Grenze." },
+      { id: 54, category: "Wortschatz", prompt: "Was ist ein „Einschreiben“?", options: ["Ein normaler Brief", "Ein Brief, der besonders sicher zugestellt wird", "Ein Paket", "Eine Postkarte"], correctIndex: 1, explanation: "Ein Einschreiben ist ein besonders gesicherter Brief." },
+      { id: 55, category: "Wortschatz", prompt: "Was ist ein „Päckchen“?", options: ["Ein kleines Paket (bis 2 kg)", "Ein großer Brief", "Ein Koffer", "Ein Umschlag"], correctIndex: 0, explanation: "Ein Päckchen ist kleiner und leichter als ein Paket (bis 2 kg)." },
+      { id: 56, category: "Wortschatz", prompt: "Was ist ein „Nachforschungsauftrag“?", options: ["Ein Auftrag, das verlorene Paket zu suchen", "Ein neuer Auftrag", "Eine Bestellung", "Eine Beschwerde"], correctIndex: 0, explanation: "Ein Nachforschungsauftrag ist ein Auftrag, das verlorene Paket zu suchen." },
+      { id: 57, category: "Wortschatz", prompt: "Was ist „Schneckenpost“?", options: ["Langsame Post (ironisch)", "Ein Postdienst", "Eine Schnecke", "Ein Paket"], correctIndex: 0, explanation: "„Schneckenpost“ ist eine ironische Bezeichnung für langsame Post." },
+      { id: 58, category: "Wortschatz", prompt: "Was ist ein „Brieffreund“?", options: ["Ein Freund, mit dem man Briefe schreibt", "Ein Freund aus der Kindheit", "Ein Freund im Internet", "Ein Freund für immer"], correctIndex: 0, explanation: "Ein Brieffreund ist jemand, mit dem man per Brief kommuniziert." },
+      { id: 59, category: "Wortschatz", prompt: "Was ist ein „Freundeskreis“?", options: ["Eine Gruppe von Freunden", "Ein Kreis auf einer Karte", "Ein Freund", "Ein Verein"], correctIndex: 0, explanation: "Der Freundeskreis ist die Gruppe der Freunde." },
+      { id: 60, category: "Wortschatz", prompt: "Was ist „Gastfreundschaft“?", options: ["Die Freundlichkeit gegenüber Gästen", "Eine Freundschaft", "Ein Geschenk", "Ein Fest"], correctIndex: 0, explanation: "Gastfreundschaft ist die Freundlichkeit und Hilfsbereitschaft gegenüber Gästen." },
+
+      // --- LÜCKENTEXT (5 Fragen) ---
+      { id: 61, category: "Lückentext", prompt: "Ergänzen Sie das irgend-Wort: „___ hat mich angerufen.“", options: ["Irgendwer", "Irgendwas", "Irgendwo", "Irgendwann"], correctIndex: 0, explanation: "„Irgendwer“ für eine Person." },
+      { id: 62, category: "Lückentext", prompt: "Ergänzen Sie den Konjunktiv II: „Wenn ich Zeit ___, würde ich kommen.“", options: ["hätte", "hatte", "habe", "würde"], correctIndex: 0, explanation: "Konjunktiv II von „haben“: hätte." },
+      { id: 63, category: "Lückentext", prompt: "Ergänzen Sie den Konjunktiv II: „Ich ___ gerne nach Australien fliegen.“", options: ["würde", "werde", "wurde", "würde"], correctIndex: 0, explanation: "„würde“ + Infinitiv: Ich würde gerne fliegen." },
+      { id: 64, category: "Lückentext", prompt: "Ergänzen Sie das irgend-Wort: „___ muss uns etwas einfallen.“", options: ["Irgendwas", "Irgendwer", "Irgendwo", "Irgendwann"], correctIndex: 0, explanation: "„Irgendwas“ für eine Sache." },
+      { id: 65, category: "Lückentext", prompt: "Ergänzen Sie den Konjunktiv II: „Wenn ich du ___, würde ich das machen.“", options: ["wäre", "war", "bin", "würde"], correctIndex: 0, explanation: "Konjunktiv II von „sein“: wäre." }
+    ];
+
+    let activeCategory = "Alle Rubriken";
+    let filteredQuestions = [...QUESTIONS];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const categoryTabsEl = document.getElementById("category-tabs");
+    const qNumEl = document.getElementById("q-num");
+    const qCatEl = document.getElementById("q-cat");
+    const qTextEl = document.getElementById("q-text");
+    const optionsContainer = document.getElementById("options-container");
+    const feedbackContainer = document.getElementById("feedback-container");
+    const nextBtn = document.getElementById("next-btn");
+    const audioContainer = document.getElementById("audio-container");
+    const scoreValEl = document.getElementById("score-val");
+    const maxScoreValEl = document.getElementById("max-score-val");
+    const questionView = document.getElementById("question-view");
+    const resultView = document.getElementById("result-view");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMaxEl = document.getElementById("final-max");
+
+    function renderCategories() {
+      categoryTabsEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat === "Alle Rubriken" ? QUESTIONS.length : QUESTIONS.filter(q => q.category === cat).length;
+        const btn = document.createElement("button");
+        btn.className = "cat-btn " + (activeCategory === cat ? "active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          filterQuestions();
+          renderCategories();
+        };
+        categoryTabsEl.appendChild(btn);
+      });
+    }
+
+    function filterQuestions() {
+      if (activeCategory === "Alle Rubriken") {
+        filteredQuestions = [...QUESTIONS];
+      } else {
+        filteredQuestions = QUESTIONS.filter(q => q.category === activeCategory);
+      }
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      renderQuestion();
+    }
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playAudio(text) {
+      if (!("speechSynthesis" in window)) return;
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderQuestion() {
+      if (currentIndex >= filteredQuestions.length) {
+        showResult();
+        return;
+      }
+
+      answered = false;
+      const q = filteredQuestions[currentIndex];
+
+      qNumEl.textContent = `Frage ${currentIndex + 1} / ${filteredQuestions.length}`;
+      qCatEl.textContent = q.category;
+      qTextEl.textContent = q.prompt;
+
+      audioContainer.innerHTML = "";
+      if (q.audioText && q.transcript) {
+        const audioBox = document.createElement("div");
+        audioBox.className = "audio-box";
+        
+        const ctrl = document.createElement("div");
+        ctrl.className = "audio-controls";
+        
+        const listenBtn = document.createElement("button");
+        listenBtn.className = "audio-btn primary";
+        listenBtn.textContent = "Hören";
+        listenBtn.onclick = () => playAudio(q.audioText);
+        
+        const transBtn = document.createElement("button");
+        transBtn.className = "audio-btn";
+        transBtn.textContent = "Transkript anzeigen";
+        
+        const transDiv = document.createElement("div");
+        transDiv.className = "transcript";
+        transDiv.textContent = q.transcript;
+        
+        transBtn.onclick = () => {
+          if (transDiv.style.display === "none" || transDiv.style.display === "") {
+            transDiv.style.display = "block";
+            transBtn.textContent = "Transkript ausblenden";
+          } else {
+            transDiv.style.display = "none";
+            transBtn.textContent = "Transkript anzeigen";
+          }
+        };
+
+        ctrl.appendChild(listenBtn);
+        ctrl.appendChild(transBtn);
+        audioBox.appendChild(ctrl);
+        audioBox.appendChild(transDiv);
+        audioContainer.appendChild(audioBox);
+      }
+
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => checkAnswer(i);
+        optionsContainer.appendChild(btn);
+      });
+
+      feedbackContainer.innerHTML = "";
+      nextBtn.style.display = "none";
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      
+      const q = filteredQuestions[currentIndex];
+      const allBtns = optionsContainer.querySelectorAll(".opt-btn");
+      const letters = ["A", "B", "C", "D"];
+      
+      allBtns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correctIndex) {
+          btn.classList.add("correct");
+        } else if (i === selectedIndex && selectedIndex !== q.correctIndex) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("disabled");
+        }
+      });
+
+      const isCorrect = selectedIndex === q.correctIndex;
+      if (isCorrect) {
+        score++;
+        scoreValEl.textContent = score;
+      }
+
+      const fb = document.createElement("div");
+      fb.className = "feedback " + (isCorrect ? "ok" : "err");
+      fb.innerHTML = `
+        <div class="head">${isCorrect ? "Richtig gelöst! (+1 Punkt)" : `Nicht ganz – richtig ist ${letters[q.correctIndex]}: „${q.options[q.correctIndex]}“.`}</div>
+        <div class="desc">${q.explanation}</div>
+      `;
+      feedbackContainer.appendChild(fb);
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+      stopSpeech();
+      currentIndex++;
+      if (currentIndex < filteredQuestions.length) {
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionView.style.display = "none";
+      resultView.style.display = "block";
+      finalScoreEl.textContent = score;
+      finalMaxEl.textContent = filteredQuestions.length;
+    }
+
+    function restartQuiz() {
+      stopSpeech();
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    nextBtn.onclick = nextQuestion;
+    document.getElementById("reset-btn").onclick = restartQuiz;
+
+    // Initial starten
+    renderCategories();
+    renderQuestion();
+  </script>
+</body>
+</html>
